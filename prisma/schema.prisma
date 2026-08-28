@@ -1,0 +1,185 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ─── USER (Admin/Staff) ──────────────────────────────────────
+
+model User {
+  id             String   @id @default(cuid())
+  email          String   @unique
+  hashedPassword String
+  name           String
+  role           String   @default("ADMIN") // ADMIN or STAFF
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@map("users")
+}
+
+// ─── ROOMS ───────────────────────────────────────────────────
+
+model Room {
+  id           String      @id @default(cuid())
+  name         String
+  slug         String      @unique
+  description  String
+  price        Float
+  capacity     Int
+  facilities   String      @default("[]") // JSON string array
+  status       String      @default("ACTIVE") // ACTIVE, INACTIVE, MAINTENANCE
+  displayOrder Int         @default(0)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  images   RoomImage[]
+  bookings RoomBooking[]
+
+  @@index([slug])
+  @@index([status])
+  @@map("rooms")
+}
+
+model RoomImage {
+  id        String   @id @default(cuid())
+  url       String
+  alt       String   @default("")
+  isPrimary Boolean  @default(false)
+  roomId    String
+  createdAt DateTime @default(now())
+
+  room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@map("room_images")
+}
+
+// ─── ROOM BOOKINGS ──────────────────────────────────────────
+
+model RoomBooking {
+  id             String   @id @default(cuid())
+  bookingId      String   @unique // DH-R-000001
+  guestName      String
+  phone          String
+  email          String?
+  checkIn        DateTime
+  checkOut       DateTime
+  numberOfGuests Int
+  specialRequest String?
+  status         String   @default("PENDING") // PENDING, CONFIRMED, CANCELLED, COMPLETED
+  roomId         String
+  adminNotes     String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  room Room @relation(fields: [roomId], references: [id])
+
+  @@index([bookingId])
+  @@index([status])
+  @@index([roomId])
+  @@map("room_bookings")
+}
+
+// ─── EVENT BOOKINGS ─────────────────────────────────────────
+
+model EventBooking {
+  id                  String   @id @default(cuid())
+  bookingId           String   @unique // DH-E-000001
+  guestName           String
+  phone               String
+  email               String?
+  eventType           String   // BIRTHDAY_PARTY, MARRIAGE_RECEPTION, etc.
+  eventDate           DateTime
+  startTime           String
+  endTime             String
+  numberOfGuests      Int
+  hallPreference      String?
+  cateringRequirement String?
+  message             String?
+  status              String   @default("PENDING") // PENDING, CONTACTED, CONFIRMED, CANCELLED, COMPLETED
+  adminNotes          String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@index([bookingId])
+  @@index([status])
+  @@map("event_bookings")
+}
+
+// ─── FOOD ────────────────────────────────────────────────────
+
+model FoodCategory {
+  id           String     @id @default(cuid())
+  name         String     @unique
+  slug         String     @unique
+  displayOrder Int        @default(0)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  items FoodItem[]
+
+  @@index([slug])
+  @@map("food_categories")
+}
+
+model FoodItem {
+  id           String       @id @default(cuid())
+  name         String
+  description  String?
+  price        Float
+  image        String?
+  isVeg        Boolean      @default(true)
+  isAvailable  Boolean      @default(true)
+  displayOrder Int          @default(0)
+  categoryId   String
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  category FoodCategory @relation(fields: [categoryId], references: [id])
+
+  @@index([categoryId])
+  @@index([isAvailable])
+  @@map("food_items")
+}
+
+// ─── GALLERY ─────────────────────────────────────────────────
+
+model GalleryImage {
+  id           String   @id @default(cuid())
+  url          String
+  alt          String   @default("")
+  category     String   @default("general")
+  displayOrder Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  @@map("gallery_images")
+}
+
+// ─── EXTERNAL BOOKING LINKS ─────────────────────────────────
+
+model ExternalBookingLink {
+  id           String   @id @default(cuid())
+  platform     String
+  url          String
+  icon         String?
+  isActive     Boolean  @default(true)
+  displayOrder Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("external_booking_links")
+}
+
+// ─── SITE SETTINGS ──────────────────────────────────────────
+
+model SiteSetting {
+  id    String @id @default(cuid())
+  key   String @unique
+  value String
+
+  @@index([key])
+  @@map("site_settings")
+}
